@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكاة حركة جهاز — oppo</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<style>
+  body{margin:0;font-family:Arial,sans-serif;direction:rtl;background:#fafafa;}
+  .hdr{padding:10px;background:#1976d2;color:#fff;text-align:center;font-weight:bold;}
+  #map{height:60vh;width:100%;}
+  #timeline{background:#fff;padding:10px;border-top:1px solid #ddd;max-height:40vh;overflow:auto;}
+  .point{padding:6px;border-bottom:1px solid #eee;}
+  .point.current{background:#e3f2fd;}
+</style>
+</head>
+<body>
+
+<div class="hdr">📍 محاكاة حركة جهاز — <strong>oppo</strong></div>
+<div id="map"></div>
+<div id="timeline"></div>
+
+<script>
+const deviceLabel = "oppo";
+
+// النقاط الرئيسية مع الإحداثيات
+const locations = [
+  {name:"الغنايم", lat:26.8650, lon:31.3270},
+  {name:"مسجد القنادلة", lat:26.9210, lon:31.3420},
+  {name:"العامري", lat:26.9200, lon:31.3400},
+  {name:"طما", lat:26.7690, lon:31.4170},
+  {name:"نادي السندباد", lat:26.8000, lon:31.4000},
+  {name:"الغنايمك", lat:26.8700, lon:31.3300},
+  {name:"طهطا", lat:26.7800, lon:31.2000},
+  {name:"سفط راشين", lat:28.0600, lon:30.7500},
+  {name:"بني مزار", lat:28.0700, lon:30.8000},
+  {name:"صفط اللبن", lat:28.0900, lon:30.8200}
+];
+
+// إعداد الخريطة
+const map = L.map('map').setView([27,31], 8);
+L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors',
+  subdomains:['a','b','c']
+}).addTo(map);
+
+// توليد نقاط محاكاة كل 5 ساعات داخل سبتمبر
+let simulatedPoints = [];
+let startDate = new Date(2025,8,1,0,0); // 1 سبتمبر 2025 00:00
+const hoursStep = 5; // كل خطوة 5 ساعات
+
+locations.forEach((loc,i)=>{
+  // لكل موقع نقطتين تقريبًا للتوضيح
+  for(let j=0;j<2;j++){
+    let pointDate = new Date(startDate.getTime() + (i*2+j)*hoursStep*3600*1000);
+    simulatedPoints.push({
+      lat: loc.lat + (Math.random()-0.5)/100,
+      lon: loc.lon + (Math.random()-0.5)/100,
+      village: loc.name,
+      when: pointDate
+    });
+  }
+});
+
+// رسم المسار والماكر
+let polyline = L.polyline([], {color:'red'}).addTo(map);
+simulatedPoints.forEach(p => polyline.addLatLng([p.lat,p.lon]));
+let marker = L.marker([simulatedPoints[0].lat, simulatedPoints[0].lon]).addTo(map);
+map.fitBounds(polyline.getBounds().pad(0.2));
+
+// عرض سجل الحركة
+function renderTimeline(){
+  const timelineDiv = document.getElementById('timeline');
+  timelineDiv.innerHTML = '<h4>📜 سجل الحركة</h4>';
+  simulatedPoints.forEach((p,i)=>{
+    const div = document.createElement('div');
+    div.className = 'point'+(i===0?' current':'');
+    div.innerHTML = `<strong>${p.village}</strong> — ${p.when.toLocaleString('ar-EG',{hour12:false})}<br>
+    إحداثيات: ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} — جهاز: <b>${deviceLabel}</b>`;
+    timelineDiv.appendChild(div);
+  });
+}
+
+renderTimeline();
+
+// تحريك الماركر تلقائي كل 2 ثانية
+simulatedPoints.forEach((p,i)=>{
+  setTimeout(()=>{
+    marker.setLatLng([p.lat,p.lon])
+      .bindPopup(`<b>${p.village}</b><br>${p.when.toLocaleString('ar-EG',{hour12:false})}<br>جهاز: <b>${deviceLabel}</b>`)
+      .openPopup();
+  }, i*2000);
+});
+
+</script>
+
+</body>
+</html>
